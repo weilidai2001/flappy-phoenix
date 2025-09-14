@@ -25,6 +25,9 @@ const FlappyPhoenix: React.FC = () => {
   const pillarImageRef = useRef<HTMLImageElement | null>(null);
   const backgroundImageRef = useRef<HTMLImageElement | null>(null);
   const backgroundOffsetRef = useRef(0);
+  const phoenixSpriteRef = useRef<HTMLImageElement | null>(null);
+  const animationFrameRef = useRef(0);
+  const animationCounterRef = useRef(0);
 
   const CANVAS_WIDTH = 800;
   const CANVAS_HEIGHT = 600;
@@ -51,6 +54,8 @@ const FlappyPhoenix: React.FC = () => {
     bird.current = { x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 };
     pipes.current = [];
     backgroundOffsetRef.current = 0;
+    animationFrameRef.current = 0;
+    animationCounterRef.current = 0;
     setScore(0);
     setGameState('playing');
   };
@@ -68,6 +73,12 @@ const FlappyPhoenix: React.FC = () => {
       backgroundImageRef.current = bgImg;
     };
     bgImg.src = '/sprites/background/background-style-1.png';
+
+    const phoenixImg = new Image();
+    phoenixImg.onload = () => {
+      phoenixSpriteRef.current = phoenixImg;
+    };
+    phoenixImg.src = '/sprites/bird/phoenix-sprite-sheet-style-1.png';
   }, []);
 
   const checkCollision = (bird: Bird, pipes: Pipe[]): boolean => {
@@ -84,132 +95,34 @@ const FlappyPhoenix: React.FC = () => {
   };
 
   const drawPhoenix = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
-    ctx.save();
-
-    // Phoenix tail feathers (fire trail)
-    const time = Date.now() * 0.01;
-    for (let i = 0; i < 5; i++) {
-      const offset = Math.sin(time + i * 0.5) * 3;
-      ctx.fillStyle = i % 2 === 0 ? '#FF4500' : '#FFD700';
+    if (!phoenixSpriteRef.current) {
+      // Fallback to simple circle if sprite not loaded
+      ctx.fillStyle = '#FF6B35';
       ctx.beginPath();
-      ctx.ellipse(x - 10 - i * 3, y + 20 + offset, 8 - i, 4 - i * 0.5, 0.3, 0, 2 * Math.PI);
+      ctx.arc(x + BIRD_SIZE/2, y + BIRD_SIZE/2, BIRD_SIZE/2, 0, 2 * Math.PI);
       ctx.fill();
+      return;
     }
 
-    // Phoenix body (main)
-    const bodyGradient = ctx.createRadialGradient(x + 20, y + 20, 5, x + 20, y + 20, 20);
-    bodyGradient.addColorStop(0, '#FFD700');
-    bodyGradient.addColorStop(0.3, '#FF6B35');
-    bodyGradient.addColorStop(1, '#8B0000');
-    ctx.fillStyle = bodyGradient;
-    ctx.beginPath();
-    ctx.ellipse(x + 20, y + 22, 16, 12, 0, 0, 2 * Math.PI);
-    ctx.fill();
+    const spriteSheet = phoenixSpriteRef.current;
+    const frameWidth = spriteSheet.width / 6; // 6 frames in the sprite sheet
+    const frameHeight = spriteSheet.height;
 
-    // Phoenix chest (lighter)
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.ellipse(x + 18, y + 25, 10, 8, 0, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Phoenix head
-    const headGradient = ctx.createRadialGradient(x + 25, y + 15, 3, x + 25, y + 15, 10);
-    headGradient.addColorStop(0, '#FFD700');
-    headGradient.addColorStop(0.5, '#FF8C42');
-    headGradient.addColorStop(1, '#FF4500');
-    ctx.fillStyle = headGradient;
-    ctx.beginPath();
-    ctx.ellipse(x + 26, y + 16, 12, 10, 0, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Phoenix crest/crown feathers
-    ctx.fillStyle = '#FF4500';
-    ctx.beginPath();
-    ctx.moveTo(x + 20, y + 8);
-    ctx.lineTo(x + 18, y + 2);
-    ctx.lineTo(x + 22, y + 6);
-    ctx.lineTo(x + 26, y + 1);
-    ctx.lineTo(x + 28, y + 6);
-    ctx.lineTo(x + 32, y + 3);
-    ctx.lineTo(x + 30, y + 8);
-    ctx.closePath();
-    ctx.fill();
-
-    // Inner crest highlights
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.moveTo(x + 22, y + 6);
-    ctx.lineTo(x + 24, y + 3);
-    ctx.lineTo(x + 26, y + 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Phoenix eye
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.arc(x + 30, y + 15, 2.5, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Eye highlight
-    ctx.fillStyle = '#FFD700';
-    ctx.beginPath();
-    ctx.arc(x + 31, y + 14, 1, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Phoenix beak
-    ctx.fillStyle = '#FFA500';
-    ctx.beginPath();
-    ctx.moveTo(x + 38, y + 17);
-    ctx.lineTo(x + 44, y + 15);
-    ctx.lineTo(x + 40, y + 20);
-    ctx.closePath();
-    ctx.fill();
-
-    // Main wing (bigger and more detailed)
-    const wingGradient = ctx.createRadialGradient(x + 10, y + 18, 2, x + 10, y + 18, 18);
-    wingGradient.addColorStop(0, '#FFD700');
-    wingGradient.addColorStop(0.5, '#FF8C42');
-    wingGradient.addColorStop(1, '#8B0000');
-    ctx.fillStyle = wingGradient;
-    ctx.beginPath();
-    ctx.ellipse(x + 8, y + 20, 16, 18, -0.4, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Secondary wing layer
-    ctx.fillStyle = '#FF6B35';
-    ctx.beginPath();
-    ctx.ellipse(x + 12, y + 15, 12, 14, -0.3, 0, 2 * Math.PI);
-    ctx.fill();
-
-    // Wing feather details (more pronounced)
-    ctx.strokeStyle = '#8B0000';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x + 8 + i * 2, y + 8 + i * 2);
-      ctx.lineTo(x + 2 + i * 2, y + 22 + i * 3);
-      ctx.stroke();
+    // Update animation (change frame every 8 game frames for smooth animation)
+    animationCounterRef.current++;
+    if (animationCounterRef.current >= 8) {
+      animationFrameRef.current = (animationFrameRef.current + 1) % 6;
+      animationCounterRef.current = 0;
     }
 
-    // Wing tips with fire effect
-    ctx.fillStyle = '#FF4500';
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.ellipse(x - 2 - i * 3, y + 12 + i * 4, 4 - i, 6 - i, -0.6, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    // Fire particles around phoenix
-    for (let i = 0; i < 6; i++) {
-      const particleX = x + Math.random() * 40 - 5;
-      const particleY = y + Math.random() * 30 + 5;
-      ctx.fillStyle = Math.random() > 0.5 ? '#FFD700' : '#FF4500';
-      ctx.beginPath();
-      ctx.arc(particleX, particleY, Math.random() * 2 + 1, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    ctx.restore();
+    // Draw the current frame of the phoenix sprite
+    ctx.drawImage(
+      spriteSheet,
+      animationFrameRef.current * frameWidth, 0, // Source position
+      frameWidth, frameHeight, // Source dimensions
+      x, y, // Destination position
+      BIRD_SIZE, BIRD_SIZE // Destination dimensions (scaled to match BIRD_SIZE)
+    );
   };
 
   const drawRepeatingBackground = (ctx: CanvasRenderingContext2D) => {
