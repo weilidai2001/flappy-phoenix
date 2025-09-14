@@ -47,10 +47,6 @@ const FlappyPhoenix: React.FC = () => {
   };
 
   const checkCollision = (bird: Bird, pipes: Pipe[]): boolean => {
-    if (bird.y < 0 || bird.y + BIRD_SIZE > CANVAS_HEIGHT) {
-      return true;
-    }
-
     for (const pipe of pipes) {
       if (
         bird.x < pipe.x + PIPE_WIDTH &&
@@ -66,33 +62,110 @@ const FlappyPhoenix: React.FC = () => {
   const drawPhoenix = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
     ctx.save();
 
-    ctx.fillStyle = '#FF6B35';
+    // Phoenix tail feathers (fire trail)
+    const time = Date.now() * 0.01;
+    for (let i = 0; i < 5; i++) {
+      const offset = Math.sin(time + i * 0.5) * 3;
+      ctx.fillStyle = i % 2 === 0 ? '#FF4500' : '#FFD700';
+      ctx.beginPath();
+      ctx.ellipse(x - 10 - i * 3, y + 20 + offset, 8 - i, 4 - i * 0.5, 0.3, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    // Phoenix body (main)
+    const bodyGradient = ctx.createRadialGradient(x + 20, y + 20, 5, x + 20, y + 20, 20);
+    bodyGradient.addColorStop(0, '#FFD700');
+    bodyGradient.addColorStop(0.3, '#FF6B35');
+    bodyGradient.addColorStop(1, '#8B0000');
+    ctx.fillStyle = bodyGradient;
     ctx.beginPath();
-    ctx.ellipse(x + 20, y + 20, 18, 15, 0, 0, 2 * Math.PI);
+    ctx.ellipse(x + 20, y + 22, 16, 12, 0, 0, 2 * Math.PI);
     ctx.fill();
 
-    ctx.fillStyle = '#FF8C42';
+    // Phoenix chest (lighter)
+    ctx.fillStyle = '#FFD700';
     ctx.beginPath();
-    ctx.ellipse(x + 12, y + 15, 8, 6, -0.3, 0, 2 * Math.PI);
+    ctx.ellipse(x + 18, y + 25, 10, 8, 0, 0, 2 * Math.PI);
     ctx.fill();
 
-    ctx.fillStyle = '#FFD23F';
+    // Phoenix head
+    const headGradient = ctx.createRadialGradient(x + 25, y + 15, 3, x + 25, y + 15, 10);
+    headGradient.addColorStop(0, '#FFD700');
+    headGradient.addColorStop(0.5, '#FF8C42');
+    headGradient.addColorStop(1, '#FF4500');
+    ctx.fillStyle = headGradient;
     ctx.beginPath();
-    ctx.ellipse(x + 25, y + 12, 6, 4, 0.3, 0, 2 * Math.PI);
+    ctx.ellipse(x + 26, y + 16, 12, 10, 0, 0, 2 * Math.PI);
     ctx.fill();
 
-    ctx.fillStyle = '#000';
+    // Phoenix crest/crown feathers
+    ctx.fillStyle = '#FF4500';
     ctx.beginPath();
-    ctx.arc(x + 25, y + 15, 2, 0, 2 * Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = '#FF6B35';
-    ctx.beginPath();
-    ctx.moveTo(x + 35, y + 18);
-    ctx.lineTo(x + 42, y + 12);
-    ctx.lineTo(x + 38, y + 22);
+    ctx.moveTo(x + 20, y + 8);
+    ctx.lineTo(x + 18, y + 2);
+    ctx.lineTo(x + 22, y + 6);
+    ctx.lineTo(x + 26, y + 1);
+    ctx.lineTo(x + 28, y + 6);
+    ctx.lineTo(x + 32, y + 3);
+    ctx.lineTo(x + 30, y + 8);
     ctx.closePath();
     ctx.fill();
+
+    // Inner crest highlights
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.moveTo(x + 22, y + 6);
+    ctx.lineTo(x + 24, y + 3);
+    ctx.lineTo(x + 26, y + 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Phoenix eye
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(x + 30, y + 15, 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Eye highlight
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(x + 31, y + 14, 1, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Phoenix beak
+    ctx.fillStyle = '#FFA500';
+    ctx.beginPath();
+    ctx.moveTo(x + 38, y + 17);
+    ctx.lineTo(x + 44, y + 15);
+    ctx.lineTo(x + 40, y + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wing details
+    ctx.fillStyle = '#FF8C42';
+    ctx.beginPath();
+    ctx.ellipse(x + 15, y + 18, 8, 12, -0.5, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Wing feather details
+    ctx.strokeStyle = '#8B0000';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(x + 12 + i * 2, y + 10 + i * 2);
+      ctx.lineTo(x + 8 + i * 2, y + 20 + i * 3);
+      ctx.stroke();
+    }
+
+    // Fire particles around phoenix
+    for (let i = 0; i < 6; i++) {
+      const particleX = x + Math.random() * 40 - 5;
+      const particleY = y + Math.random() * 30 + 5;
+      ctx.fillStyle = Math.random() > 0.5 ? '#FFD700' : '#FF4500';
+      ctx.beginPath();
+      ctx.arc(particleX, particleY, Math.random() * 2 + 1, 0, 2 * Math.PI);
+      ctx.fill();
+    }
 
     ctx.restore();
   };
@@ -133,6 +206,16 @@ const FlappyPhoenix: React.FC = () => {
 
     bird.current.velocity += GRAVITY;
     bird.current.y += bird.current.velocity;
+
+    // Keep bird within screen bounds but don't die
+    if (bird.current.y < 0) {
+      bird.current.y = 0;
+      bird.current.velocity = 0;
+    }
+    if (bird.current.y + BIRD_SIZE > CANVAS_HEIGHT) {
+      bird.current.y = CANVAS_HEIGHT - BIRD_SIZE;
+      bird.current.velocity = 0;
+    }
 
     pipes.current = pipes.current.filter(pipe => pipe.x > -PIPE_WIDTH);
 
