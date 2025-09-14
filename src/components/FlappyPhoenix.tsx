@@ -256,19 +256,15 @@ const FlappyPhoenix: React.FC = () => {
     // Calculate scaling to fit PIPE_WIDTH
     const scale = PIPE_WIDTH / imgWidth;
 
-    // Draw top pillar (cropped from bottom of image, flipped)
+    // Draw top pillar (crop from bottom of image, show as-is hanging down)
     if (topHeight > 0) {
-      ctx.save();
-      // Flip vertically for top pillar
-      ctx.scale(1, -1);
       ctx.drawImage(
         img,
         0, imgHeight - (topHeight / scale), // Source: crop from bottom of image
         imgWidth, topHeight / scale, // Source dimensions
-        x, -topHeight, // Destination (negative because flipped)
+        x, 0, // Destination: start from top of canvas
         PIPE_WIDTH, topHeight // Destination dimensions
       );
-      ctx.restore();
     }
 
     // Draw bottom pillar (cropped from top of image)
