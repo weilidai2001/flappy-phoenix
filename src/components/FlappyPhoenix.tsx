@@ -61,6 +61,16 @@ const FlappyPhoenix: React.FC = () => {
     saveHighScores(updatedScores);
   };
 
+  const resetGame = () => {
+    bird.current = { x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 };
+    pipes.current = [];
+    backgroundOffsetRef.current = 0;
+    animationFrameRef.current = 0;
+    animationCounterRef.current = 0;
+    setScore(0);
+    setGameState('playing');
+  };
+
   const jump = useCallback(() => {
     if (gameState === 'playing') {
       bird.current.velocity = JUMP_FORCE;
@@ -71,16 +81,6 @@ const FlappyPhoenix: React.FC = () => {
       resetGame();
     }
   }, [gameState, score]);
-
-  const resetGame = () => {
-    bird.current = { x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 };
-    pipes.current = [];
-    backgroundOffsetRef.current = 0;
-    animationFrameRef.current = 0;
-    animationCounterRef.current = 0;
-    setScore(0);
-    setGameState('playing');
-  };
 
   // Load pillar and background images
   useEffect(() => {
@@ -263,14 +263,25 @@ const FlappyPhoenix: React.FC = () => {
       const minPipeHeight = 140; // Start with even higher difficulty (taller pillars)
       const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.5, difficultyFactor); // Up to 50% of screen height
 
-      // More random variation in heights
-      const topHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
-      const bottomHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
+      // Calculate gap offset variation (+/- 100px)
+      const gapOffset = (Math.random() - 0.5) * 200; // Random value between -100 and +100
+
+      // Calculate the centered gap position first
+      const centerGapY = CANVAS_HEIGHT / 2 + gapOffset;
+
+      // Ensure the gap stays within bounds so pillars don't disappear
+      const minGapTop = PIPE_GAP / 2 + 20; // Minimum 20px top pillar
+      const maxGapTop = CANVAS_HEIGHT - PIPE_GAP / 2 - 20; // Minimum 20px bottom pillar
+      const clampedGapY = Math.max(minGapTop, Math.min(maxGapTop, centerGapY));
+
+      // Calculate pillar heights based on gap position
+      const topHeight = clampedGapY - PIPE_GAP / 2;
+      const bottomHeight = CANVAS_HEIGHT - (clampedGapY + PIPE_GAP / 2);
 
       pipes.current.push({
         x: CANVAS_WIDTH,
-        topHeight,
-        bottomHeight,
+        topHeight: Math.max(20, topHeight), // Ensure minimum 20px height
+        bottomHeight: Math.max(20, bottomHeight), // Ensure minimum 20px height
         passed: false
       });
     }
