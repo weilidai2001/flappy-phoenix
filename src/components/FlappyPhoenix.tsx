@@ -13,6 +13,11 @@ interface Pipe {
   passed: boolean;
 }
 
+// Linear interpolation utility
+const lerp = (start: number, end: number, factor: number): number => {
+  return start + (end - start) * factor;
+};
+
 const FlappyPhoenix: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gameState, setGameState] = useState<'playing' | 'gameOver'>('playing');
@@ -23,8 +28,8 @@ const FlappyPhoenix: React.FC = () => {
   const BIRD_SIZE = 40;
   const PIPE_WIDTH = 80;
   const PIPE_GAP = 200;
-  const GRAVITY = 0.6;
-  const JUMP_FORCE = -12;
+  const GRAVITY = 0.4;
+  const JUMP_FORCE = -8;
   const PIPE_SPEED = 3;
 
   const bird = useRef<Bird>({ x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 });
@@ -205,16 +210,23 @@ const FlappyPhoenix: React.FC = () => {
     if (!ctx) return;
 
     bird.current.velocity += GRAVITY;
+    // Apply air resistance for smoother motion
+    bird.current.velocity *= 0.98;
+
+    // Limit maximum velocity for smoother motion
+    if (bird.current.velocity > 8) bird.current.velocity = 8;
+    if (bird.current.velocity < -8) bird.current.velocity = -8;
+
     bird.current.y += bird.current.velocity;
 
     // Keep bird within screen bounds but don't die
     if (bird.current.y < 0) {
       bird.current.y = 0;
-      bird.current.velocity = 0;
+      bird.current.velocity = Math.max(0, bird.current.velocity);
     }
     if (bird.current.y + BIRD_SIZE > CANVAS_HEIGHT) {
       bird.current.y = CANVAS_HEIGHT - BIRD_SIZE;
-      bird.current.velocity = 0;
+      bird.current.velocity = Math.min(0, bird.current.velocity);
     }
 
     pipes.current = pipes.current.filter(pipe => pipe.x > -PIPE_WIDTH);
@@ -229,14 +241,32 @@ const FlappyPhoenix: React.FC = () => {
     }
 
     if (pipes.current.length === 0 || pipes.current[pipes.current.length - 1].x < CANVAS_WIDTH - 300) {
-      const topHeight = Math.random() * (CANVAS_HEIGHT - PIPE_GAP - 100) + 50;
-      const bottomHeight = CANVAS_HEIGHT - topHeight - PIPE_GAP;
-      pipes.current.push({
-        x: CANVAS_WIDTH,
-        topHeight,
-        bottomHeight,
-        passed: false
-      });
+      // Progressive difficulty: start with very short pillars, gradually increase
+      const difficultyFactor = Math.min(score / 10, 1); // 0 to 1 over first 10 points
+      const minPipeHeight = 20; // Very short at start
+      const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.35, difficultyFactor);
+
+      const topHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
+      const bottomHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
+
+      // Ensure there's always a gap in the middle
+      const totalUsed = topHeight + bottomHeight;
+      if (totalUsed > CANVAS_HEIGHT - PIPE_GAP) {
+        const scale = (CANVAS_HEIGHT - PIPE_GAP) / totalUsed;
+        pipes.current.push({
+          x: CANVAS_WIDTH,
+          topHeight: topHeight * scale,
+          bottomHeight: bottomHeight * scale,
+          passed: false
+        });
+      } else {
+        pipes.current.push({
+          x: CANVAS_WIDTH,
+          topHeight,
+          bottomHeight,
+          passed: false
+        });
+      }
     }
 
     if (checkCollision(bird.current, pipes.current)) {
