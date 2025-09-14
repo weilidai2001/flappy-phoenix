@@ -22,6 +22,9 @@ const FlappyPhoenix: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gameState, setGameState] = useState<'playing' | 'gameOver'>('playing');
   const [score, setScore] = useState(0);
+  const pillarImageRef = useRef<HTMLImageElement | null>(null);
+  const backgroundImageRef = useRef<HTMLImageElement | null>(null);
+  const backgroundOffsetRef = useRef(0);
 
   const CANVAS_WIDTH = 800;
   const CANVAS_HEIGHT = 600;
@@ -47,9 +50,25 @@ const FlappyPhoenix: React.FC = () => {
   const resetGame = () => {
     bird.current = { x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 };
     pipes.current = [];
+    backgroundOffsetRef.current = 0;
     setScore(0);
     setGameState('playing');
   };
+
+  // Load pillar and background images
+  useEffect(() => {
+    const pillarImg = new Image();
+    pillarImg.onload = () => {
+      pillarImageRef.current = pillarImg;
+    };
+    pillarImg.src = '/sprites/pillars/pillar-bottom-style-1.png';
+
+    const bgImg = new Image();
+    bgImg.onload = () => {
+      backgroundImageRef.current = bgImg;
+    };
+    bgImg.src = '/sprites/background/background-style-1.png';
+  }, []);
 
   const checkCollision = (bird: Bird, pipes: Pipe[]): boolean => {
     for (const pipe of pipes) {
@@ -193,116 +212,75 @@ const FlappyPhoenix: React.FC = () => {
     ctx.restore();
   };
 
+  const drawRepeatingBackground = (ctx: CanvasRenderingContext2D) => {
+    if (!backgroundImageRef.current) {
+      // Fallback to solid color if image not loaded
+      ctx.fillStyle = '#87CEEB';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      return;
+    }
+
+    const bgImg = backgroundImageRef.current;
+    const bgWidth = bgImg.width;
+    const bgHeight = bgImg.height;
+
+    // Calculate scale to fit canvas height
+    const scale = CANVAS_HEIGHT / bgHeight;
+    const scaledWidth = bgWidth * scale;
+
+    // Update background scroll offset
+    backgroundOffsetRef.current -= 1; // Scroll speed
+    if (backgroundOffsetRef.current <= -scaledWidth) {
+      backgroundOffsetRef.current = 0;
+    }
+
+    // Draw repeating background
+    for (let i = Math.floor(backgroundOffsetRef.current / scaledWidth); i * scaledWidth < CANVAS_WIDTH + scaledWidth; i++) {
+      ctx.drawImage(
+        bgImg,
+        i * scaledWidth + backgroundOffsetRef.current,
+        0,
+        scaledWidth,
+        CANVAS_HEIGHT
+      );
+    }
+  };
+
   const drawHarryPotterPipe = (ctx: CanvasRenderingContext2D, x: number, topHeight: number, bottomHeight: number) => {
-    // Random variation for each pipe
-    const pipeVariation = (x / 100) % 3;
+    if (!pillarImageRef.current) return;
 
-    // Base stone texture gradient
-    const stoneGradient = ctx.createLinearGradient(x, 0, x + PIPE_WIDTH, 0);
-    stoneGradient.addColorStop(0, '#696969');
-    stoneGradient.addColorStop(0.3, '#808080');
-    stoneGradient.addColorStop(0.7, '#696969');
-    stoneGradient.addColorStop(1, '#556B2F');
+    const img = pillarImageRef.current;
+    const imgWidth = img.width;
+    const imgHeight = img.height;
 
-    // Draw main stone pillars
-    ctx.fillStyle = stoneGradient;
-    ctx.fillRect(x, 0, PIPE_WIDTH, topHeight);
-    ctx.fillRect(x, CANVAS_HEIGHT - bottomHeight, PIPE_WIDTH, bottomHeight);
+    // Calculate scaling to fit PIPE_WIDTH
+    const scale = PIPE_WIDTH / imgWidth;
 
-    // Stone brick lines
-    ctx.strokeStyle = '#2F4F4F';
-    ctx.lineWidth = 2;
-    for (let i = 20; i < topHeight; i += 25) {
-      ctx.beginPath();
-      ctx.moveTo(x, i);
-      ctx.lineTo(x + PIPE_WIDTH, i);
-      ctx.stroke();
-    }
-    for (let i = 20; i < bottomHeight; i += 25) {
-      ctx.beginPath();
-      ctx.moveTo(x, CANVAS_HEIGHT - bottomHeight + i);
-      ctx.lineTo(x + PIPE_WIDTH, CANVAS_HEIGHT - bottomHeight + i);
-      ctx.stroke();
+    // Draw top pillar (cropped from bottom of image, flipped)
+    if (topHeight > 0) {
+      ctx.save();
+      // Flip vertically for top pillar
+      ctx.scale(1, -1);
+      ctx.drawImage(
+        img,
+        0, imgHeight - (topHeight / scale), // Source: crop from bottom of image
+        imgWidth, topHeight / scale, // Source dimensions
+        x, -topHeight, // Destination (negative because flipped)
+        PIPE_WIDTH, topHeight // Destination dimensions
+      );
+      ctx.restore();
     }
 
-    // Hogwarts House banners (different per pipe)
-    const houseColors = [
-      ['#740001', '#D3A625'], // Gryffindor
-      ['#1A472A', '#AAAAAA'], // Slytherin
-      ['#0E1A40', '#946B2D']   // Ravenclaw
-    ];
-
-    const houseIndex = Math.floor(Math.abs(pipeVariation)) % houseColors.length;
-    const houseColor = houseColors[houseIndex];
-    const primary = houseColor[0];
-    const secondary = houseColor[1];
-
-    if (topHeight > 40) {
-      // Top banner
-      ctx.fillStyle = primary;
-      ctx.fillRect(x + 8, topHeight - 35, PIPE_WIDTH - 16, 20);
-      ctx.fillStyle = secondary;
-      ctx.fillRect(x + 12, topHeight - 32, PIPE_WIDTH - 24, 6);
-      ctx.fillRect(x + 12, topHeight - 22, PIPE_WIDTH - 24, 6);
+    // Draw bottom pillar (cropped from top of image)
+    if (bottomHeight > 0) {
+      ctx.drawImage(
+        img,
+        0, 0, // Source: start from top of image
+        imgWidth, bottomHeight / scale, // Source dimensions (crop height based on needed height)
+        x, CANVAS_HEIGHT - bottomHeight, // Destination
+        PIPE_WIDTH, bottomHeight // Destination dimensions
+      );
     }
-
-    if (bottomHeight > 40) {
-      // Bottom banner
-      ctx.fillStyle = primary;
-      ctx.fillRect(x + 8, CANVAS_HEIGHT - bottomHeight + 15, PIPE_WIDTH - 16, 20);
-      ctx.fillStyle = secondary;
-      ctx.fillRect(x + 12, CANVAS_HEIGHT - bottomHeight + 18, PIPE_WIDTH - 24, 6);
-      ctx.fillRect(x + 12, CANVAS_HEIGHT - bottomHeight + 28, PIPE_WIDTH - 24, 6);
-    }
-
-    // Magical torches
-    if (topHeight > 25) {
-      ctx.fillStyle = '#8B4513';
-      ctx.fillRect(x + PIPE_WIDTH - 8, topHeight - 25, 4, 20);
-      // Flame
-      ctx.fillStyle = '#FF4500';
-      ctx.beginPath();
-      ctx.ellipse(x + PIPE_WIDTH - 6, topHeight - 8, 3, 6, 0, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = '#FFD700';
-      ctx.beginPath();
-      ctx.ellipse(x + PIPE_WIDTH - 6, topHeight - 6, 2, 4, 0, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    if (bottomHeight > 25) {
-      ctx.fillStyle = '#8B4513';
-      ctx.fillRect(x + PIPE_WIDTH - 8, CANVAS_HEIGHT - bottomHeight + 5, 4, 20);
-      // Flame
-      ctx.fillStyle = '#FF4500';
-      ctx.beginPath();
-      ctx.ellipse(x + PIPE_WIDTH - 6, CANVAS_HEIGHT - bottomHeight + 27, 3, 6, 0, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = '#FFD700';
-      ctx.beginPath();
-      ctx.ellipse(x + PIPE_WIDTH - 6, CANVAS_HEIGHT - bottomHeight + 25, 2, 4, 0, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    // Ivy and moss details
-    ctx.fillStyle = '#228B22';
-    for (let i = 0; i < 5; i++) {
-      const mossY = Math.random() * topHeight;
-      ctx.beginPath();
-      ctx.ellipse(x + 2 + Math.random() * (PIPE_WIDTH - 4), mossY, 3, 2, 0, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-    for (let i = 0; i < 5; i++) {
-      const mossY = CANVAS_HEIGHT - bottomHeight + Math.random() * bottomHeight;
-      ctx.beginPath();
-      ctx.ellipse(x + 2 + Math.random() * (PIPE_WIDTH - 4), mossY, 3, 2, 0, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    // Pillar caps/tops
-    ctx.fillStyle = '#2F4F4F';
-    ctx.fillRect(x - 3, topHeight - 3, PIPE_WIDTH + 6, 6);
-    ctx.fillRect(x - 3, CANVAS_HEIGHT - bottomHeight - 3, PIPE_WIDTH + 6, 6);
   };
 
   const gameLoopFunction = () => {
@@ -366,8 +344,7 @@ const FlappyPhoenix: React.FC = () => {
       return;
     }
 
-    ctx.fillStyle = '#87CEEB';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    drawRepeatingBackground(ctx);
 
     for (const pipe of pipes.current) {
       drawHarryPotterPipe(ctx, pipe.x, pipe.topHeight, pipe.bottomHeight);
