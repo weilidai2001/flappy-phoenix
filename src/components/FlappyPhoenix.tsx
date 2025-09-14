@@ -320,7 +320,7 @@ const FlappyPhoenix: React.FC = () => {
     if (pipes.current.length === 0 || pipes.current[pipes.current.length - 1].x < CANVAS_WIDTH - 300) {
       // Progressive difficulty with more randomness
       const difficultyFactor = Math.min(score / 15, 1); // 0 to 1 over first 15 points
-      const minPipeHeight = 60; // Start with moderate difficulty
+      const minPipeHeight = 100; // Start with higher difficulty
       const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.4, difficultyFactor);
 
       // More random variation in heights
