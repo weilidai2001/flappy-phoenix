@@ -22,6 +22,7 @@ const FlappyPhoenix: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [gameState, setGameState] = useState<'playing' | 'gameOver'>('playing');
   const [score, setScore] = useState(0);
+  const [highScores, setHighScores] = useState<number[]>([]);
   const pillarImageRef = useRef<HTMLImageElement | null>(null);
   const backgroundImageRef = useRef<HTMLImageElement | null>(null);
   const backgroundOffsetRef = useRef(0);
@@ -32,8 +33,8 @@ const FlappyPhoenix: React.FC = () => {
   const CANVAS_WIDTH = 800;
   const CANVAS_HEIGHT = 600;
   const BIRD_SIZE = 60; // Increased from 40 to make 50% bigger
-  const PIPE_WIDTH = 80;
-  const PIPE_GAP = 200;
+  const PIPE_WIDTH = 120; // Increased from 80 to make wider
+  const PIPE_GAP = 180; // Decreased from 200 to make more challenging
   const GRAVITY = 0.4;
   const JUMP_FORCE = -8;
   const PIPE_SPEED = 3;
@@ -42,13 +43,34 @@ const FlappyPhoenix: React.FC = () => {
   const pipes = useRef<Pipe[]>([]);
   const gameLoop = useRef<number | undefined>(undefined);
 
+  // High score management
+  const getHighScores = (): number[] => {
+    return (window as any).flappyPhoenixHighScores || [];
+  };
+
+  const saveHighScores = (scores: number[]) => {
+    (window as any).flappyPhoenixHighScores = scores;
+    setHighScores(scores);
+  };
+
+  const addHighScore = (newScore: number) => {
+    const currentHighScores = getHighScores();
+    const updatedScores = [...currentHighScores, newScore]
+      .sort((a, b) => b - a) // Sort descending
+      .slice(0, 5); // Keep only top 5
+    saveHighScores(updatedScores);
+  };
+
   const jump = useCallback(() => {
     if (gameState === 'playing') {
       bird.current.velocity = JUMP_FORCE;
     } else if (gameState === 'gameOver') {
+      if (score > 0) {
+        addHighScore(score);
+      }
       resetGame();
     }
-  }, [gameState]);
+  }, [gameState, score]);
 
   const resetGame = () => {
     bird.current = { x: 100, y: CANVAS_HEIGHT / 2, velocity: 0 };
@@ -79,6 +101,11 @@ const FlappyPhoenix: React.FC = () => {
       phoenixSpriteRef.current = phoenixImg;
     };
     phoenixImg.src = '/sprites/bird/phoenix-sprite-sheet-style-1.png?' + Date.now(); // Cache bust to reload cropped sprite
+  }, []);
+
+  // Initialize high scores on mount
+  useEffect(() => {
+    setHighScores(getHighScores());
   }, []);
 
   const checkCollision = (bird: Bird, pipes: Pipe[]): boolean => {
@@ -233,8 +260,8 @@ const FlappyPhoenix: React.FC = () => {
     if (pipes.current.length === 0 || pipes.current[pipes.current.length - 1].x < CANVAS_WIDTH - 300) {
       // Progressive difficulty with more randomness
       const difficultyFactor = Math.min(score / 15, 1); // 0 to 1 over first 15 points
-      const minPipeHeight = 100; // Start with higher difficulty
-      const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.4, difficultyFactor);
+      const minPipeHeight = 140; // Start with even higher difficulty (taller pillars)
+      const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.5, difficultyFactor); // Up to 50% of screen height
 
       // More random variation in heights
       const topHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
@@ -295,10 +322,31 @@ const FlappyPhoenix: React.FC = () => {
       <h1 style={{ color: '#ECF0F1', fontFamily: 'serif', fontSize: '2.5em', margin: '20px 0' }}>
         🔥 Flappy Phoenix 🔥
       </h1>
-      <div style={{ marginBottom: '20px' }}>
-        <span style={{ color: '#ECF0F1', fontSize: '1.5em', fontWeight: 'bold' }}>
-          Score: {score}
-        </span>
+      <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: `${CANVAS_WIDTH}px`, margin: '0 auto' }}>
+        <div>
+          <span style={{ color: '#ECF0F1', fontSize: '1.5em', fontWeight: 'bold' }}>
+            Score: {score}
+          </span>
+        </div>
+
+        <div style={{ textAlign: 'right' }}>
+          <h3 style={{ color: '#FFD700', fontSize: '1.2em', marginBottom: '10px', fontFamily: 'serif' }}>
+            🏆 High Scores
+          </h3>
+          {highScores.length > 0 ? (
+            <div style={{ color: '#ECF0F1', fontSize: '1em' }}>
+              {highScores.map((highScore, index) => (
+                <div key={index} style={{ marginBottom: '2px' }}>
+                  {index + 1}. {highScore}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ color: '#BDC3C7', fontSize: '0.9em', fontStyle: 'italic' }}>
+              No high scores yet
+            </div>
+          )}
+        </div>
       </div>
 
       <canvas
