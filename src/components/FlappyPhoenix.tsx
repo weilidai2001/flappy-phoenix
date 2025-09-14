@@ -146,20 +146,38 @@ const FlappyPhoenix: React.FC = () => {
     ctx.closePath();
     ctx.fill();
 
-    // Wing details
-    ctx.fillStyle = '#FF8C42';
+    // Main wing (bigger and more detailed)
+    const wingGradient = ctx.createRadialGradient(x + 10, y + 18, 2, x + 10, y + 18, 18);
+    wingGradient.addColorStop(0, '#FFD700');
+    wingGradient.addColorStop(0.5, '#FF8C42');
+    wingGradient.addColorStop(1, '#8B0000');
+    ctx.fillStyle = wingGradient;
     ctx.beginPath();
-    ctx.ellipse(x + 15, y + 18, 8, 12, -0.5, 0, 2 * Math.PI);
+    ctx.ellipse(x + 8, y + 20, 16, 18, -0.4, 0, 2 * Math.PI);
     ctx.fill();
 
-    // Wing feather details
+    // Secondary wing layer
+    ctx.fillStyle = '#FF6B35';
+    ctx.beginPath();
+    ctx.ellipse(x + 12, y + 15, 12, 14, -0.3, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Wing feather details (more pronounced)
     ctx.strokeStyle = '#8B0000';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
       ctx.beginPath();
-      ctx.moveTo(x + 12 + i * 2, y + 10 + i * 2);
-      ctx.lineTo(x + 8 + i * 2, y + 20 + i * 3);
+      ctx.moveTo(x + 8 + i * 2, y + 8 + i * 2);
+      ctx.lineTo(x + 2 + i * 2, y + 22 + i * 3);
       ctx.stroke();
+    }
+
+    // Wing tips with fire effect
+    ctx.fillStyle = '#FF4500';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(x - 2 - i * 3, y + 12 + i * 4, 4 - i, 6 - i, -0.6, 0, 2 * Math.PI);
+      ctx.fill();
     }
 
     // Fire particles around phoenix
@@ -176,30 +194,115 @@ const FlappyPhoenix: React.FC = () => {
   };
 
   const drawHarryPotterPipe = (ctx: CanvasRenderingContext2D, x: number, topHeight: number, bottomHeight: number) => {
-    const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-    gradient.addColorStop(0, '#8B4513');
-    gradient.addColorStop(0.3, '#A0522D');
-    gradient.addColorStop(0.7, '#8B4513');
-    gradient.addColorStop(1, '#654321');
+    // Random variation for each pipe
+    const pipeVariation = (x / 100) % 3;
 
-    ctx.fillStyle = gradient;
+    // Base stone texture gradient
+    const stoneGradient = ctx.createLinearGradient(x, 0, x + PIPE_WIDTH, 0);
+    stoneGradient.addColorStop(0, '#696969');
+    stoneGradient.addColorStop(0.3, '#808080');
+    stoneGradient.addColorStop(0.7, '#696969');
+    stoneGradient.addColorStop(1, '#556B2F');
+
+    // Draw main stone pillars
+    ctx.fillStyle = stoneGradient;
     ctx.fillRect(x, 0, PIPE_WIDTH, topHeight);
     ctx.fillRect(x, CANVAS_HEIGHT - bottomHeight, PIPE_WIDTH, bottomHeight);
 
-    ctx.strokeStyle = '#654321';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(x, 0, PIPE_WIDTH, topHeight);
-    ctx.strokeRect(x, CANVAS_HEIGHT - bottomHeight, PIPE_WIDTH, bottomHeight);
-
-    ctx.fillStyle = '#DAA520';
-    ctx.fillRect(x + 10, topHeight - 30, PIPE_WIDTH - 20, 15);
-    ctx.fillRect(x + 10, CANVAS_HEIGHT - bottomHeight + 15, PIPE_WIDTH - 20, 15);
-
-    ctx.fillStyle = '#2F4F2F';
-    for (let i = 0; i < 3; i++) {
-      ctx.fillRect(x + 15 + i * 15, topHeight - 25, 8, 5);
-      ctx.fillRect(x + 15 + i * 15, CANVAS_HEIGHT - bottomHeight + 20, 8, 5);
+    // Stone brick lines
+    ctx.strokeStyle = '#2F4F4F';
+    ctx.lineWidth = 2;
+    for (let i = 20; i < topHeight; i += 25) {
+      ctx.beginPath();
+      ctx.moveTo(x, i);
+      ctx.lineTo(x + PIPE_WIDTH, i);
+      ctx.stroke();
     }
+    for (let i = 20; i < bottomHeight; i += 25) {
+      ctx.beginPath();
+      ctx.moveTo(x, CANVAS_HEIGHT - bottomHeight + i);
+      ctx.lineTo(x + PIPE_WIDTH, CANVAS_HEIGHT - bottomHeight + i);
+      ctx.stroke();
+    }
+
+    // Hogwarts House banners (different per pipe)
+    const houseColors = [
+      ['#740001', '#D3A625'], // Gryffindor
+      ['#1A472A', '#AAAAAA'], // Slytherin
+      ['#0E1A40', '#946B2D']   // Ravenclaw
+    ];
+
+    const houseIndex = Math.floor(Math.abs(pipeVariation)) % houseColors.length;
+    const houseColor = houseColors[houseIndex];
+    const primary = houseColor[0];
+    const secondary = houseColor[1];
+
+    if (topHeight > 40) {
+      // Top banner
+      ctx.fillStyle = primary;
+      ctx.fillRect(x + 8, topHeight - 35, PIPE_WIDTH - 16, 20);
+      ctx.fillStyle = secondary;
+      ctx.fillRect(x + 12, topHeight - 32, PIPE_WIDTH - 24, 6);
+      ctx.fillRect(x + 12, topHeight - 22, PIPE_WIDTH - 24, 6);
+    }
+
+    if (bottomHeight > 40) {
+      // Bottom banner
+      ctx.fillStyle = primary;
+      ctx.fillRect(x + 8, CANVAS_HEIGHT - bottomHeight + 15, PIPE_WIDTH - 16, 20);
+      ctx.fillStyle = secondary;
+      ctx.fillRect(x + 12, CANVAS_HEIGHT - bottomHeight + 18, PIPE_WIDTH - 24, 6);
+      ctx.fillRect(x + 12, CANVAS_HEIGHT - bottomHeight + 28, PIPE_WIDTH - 24, 6);
+    }
+
+    // Magical torches
+    if (topHeight > 25) {
+      ctx.fillStyle = '#8B4513';
+      ctx.fillRect(x + PIPE_WIDTH - 8, topHeight - 25, 4, 20);
+      // Flame
+      ctx.fillStyle = '#FF4500';
+      ctx.beginPath();
+      ctx.ellipse(x + PIPE_WIDTH - 6, topHeight - 8, 3, 6, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath();
+      ctx.ellipse(x + PIPE_WIDTH - 6, topHeight - 6, 2, 4, 0, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    if (bottomHeight > 25) {
+      ctx.fillStyle = '#8B4513';
+      ctx.fillRect(x + PIPE_WIDTH - 8, CANVAS_HEIGHT - bottomHeight + 5, 4, 20);
+      // Flame
+      ctx.fillStyle = '#FF4500';
+      ctx.beginPath();
+      ctx.ellipse(x + PIPE_WIDTH - 6, CANVAS_HEIGHT - bottomHeight + 27, 3, 6, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath();
+      ctx.ellipse(x + PIPE_WIDTH - 6, CANVAS_HEIGHT - bottomHeight + 25, 2, 4, 0, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    // Ivy and moss details
+    ctx.fillStyle = '#228B22';
+    for (let i = 0; i < 5; i++) {
+      const mossY = Math.random() * topHeight;
+      ctx.beginPath();
+      ctx.ellipse(x + 2 + Math.random() * (PIPE_WIDTH - 4), mossY, 3, 2, 0, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    for (let i = 0; i < 5; i++) {
+      const mossY = CANVAS_HEIGHT - bottomHeight + Math.random() * bottomHeight;
+      ctx.beginPath();
+      ctx.ellipse(x + 2 + Math.random() * (PIPE_WIDTH - 4), mossY, 3, 2, 0, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
+    // Pillar caps/tops
+    ctx.fillStyle = '#2F4F4F';
+    ctx.fillRect(x - 3, topHeight - 3, PIPE_WIDTH + 6, 6);
+    ctx.fillRect(x - 3, CANVAS_HEIGHT - bottomHeight - 3, PIPE_WIDTH + 6, 6);
   };
 
   const gameLoopFunction = () => {
@@ -241,32 +344,21 @@ const FlappyPhoenix: React.FC = () => {
     }
 
     if (pipes.current.length === 0 || pipes.current[pipes.current.length - 1].x < CANVAS_WIDTH - 300) {
-      // Progressive difficulty: start with very short pillars, gradually increase
-      const difficultyFactor = Math.min(score / 10, 1); // 0 to 1 over first 10 points
-      const minPipeHeight = 20; // Very short at start
-      const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.35, difficultyFactor);
+      // Progressive difficulty with more randomness
+      const difficultyFactor = Math.min(score / 15, 1); // 0 to 1 over first 15 points
+      const minPipeHeight = 60; // Start with moderate difficulty
+      const maxPipeHeight = lerp(minPipeHeight, CANVAS_HEIGHT * 0.4, difficultyFactor);
 
+      // More random variation in heights
       const topHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
       const bottomHeight = Math.random() * (maxPipeHeight - minPipeHeight) + minPipeHeight;
 
-      // Ensure there's always a gap in the middle
-      const totalUsed = topHeight + bottomHeight;
-      if (totalUsed > CANVAS_HEIGHT - PIPE_GAP) {
-        const scale = (CANVAS_HEIGHT - PIPE_GAP) / totalUsed;
-        pipes.current.push({
-          x: CANVAS_WIDTH,
-          topHeight: topHeight * scale,
-          bottomHeight: bottomHeight * scale,
-          passed: false
-        });
-      } else {
-        pipes.current.push({
-          x: CANVAS_WIDTH,
-          topHeight,
-          bottomHeight,
-          passed: false
-        });
-      }
+      pipes.current.push({
+        x: CANVAS_WIDTH,
+        topHeight,
+        bottomHeight,
+        passed: false
+      });
     }
 
     if (checkCollision(bird.current, pipes.current)) {
