@@ -31,7 +31,7 @@ const FlappyPhoenix: React.FC = () => {
 
   const CANVAS_WIDTH = 800;
   const CANVAS_HEIGHT = 600;
-  const BIRD_SIZE = 40;
+  const BIRD_SIZE = 60; // Increased from 40 to make 50% bigger
   const PIPE_WIDTH = 80;
   const PIPE_GAP = 200;
   const GRAVITY = 0.4;
@@ -78,7 +78,7 @@ const FlappyPhoenix: React.FC = () => {
     phoenixImg.onload = () => {
       phoenixSpriteRef.current = phoenixImg;
     };
-    phoenixImg.src = '/sprites/bird/phoenix-sprite-sheet-style-1.png';
+    phoenixImg.src = '/sprites/bird/phoenix-sprite-sheet-style-1.png?' + Date.now(); // Cache bust to reload cropped sprite
   }, []);
 
   const checkCollision = (bird: Bird, pipes: Pipe[]): boolean => {
